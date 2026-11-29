@@ -2,6 +2,14 @@
 
 Все заметные изменения в проекте документируются в этом файле.
 
+## [M5 — ACCEPTED & FROZEN BASELINE (`M5-S1`, `M5-S2`, `M5-S3`)] — 2026-11-29
+
+### Официальная контрольная точка и заморозка базовой линии M5
+- **Итоговый статус:** **`M5 — ACCEPTED & FROZEN BASELINE`** (`M1–M4` остаются `FROZEN`; `M5-S1 ClassPassport`, `M5-S2 ClassMatrix` и `M5-S3 RangeCatalog` официально приняты по итогам независимой проверки).
+- **Официальный документ фиксации:** создан [`docs/architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md`](docs/architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md), объединяющий границы M5, состав и статусы M1–M5, решения `Q1 = CLOSED` и `D1–D5`, Golden Results (`1..30`, `1..120`, `105..105`, `31..35`), разделение нормативных инвариантов (`CP-INV-01..08`, `CM-INV-01..08`, `RC-INV-01..06`) и `Experimental Verification Target` (`ω*` для `1..120`), финальное решение по `NEG-05` (`r = 10402..10404`, `10403 = 101 × 103`), контроль целостности 34/34 файлов замороженных модулей M1–M4 и M5-S1/S2, известные ограничения и отложенный/исключённый объём.
+- **Синхронизация ссылок и статусов:** обновлены ссылки и статусы базовой линии в `README.md`, `README_RU.md`, `docs/development/IMPLEMENTATION_STATUS.md` и `docs/development/DEVELOPMENT_ROADMAP.md`; исторические записи ниже сохранены без изменений.
+- **Ограничения и граница:** `TransversalFacet / M5-S4` остаётся отложенным, `Price tree` исключён из архитектуры; производственный код и тесты `M1–M5` в рамках этой фиксации не изменялись; в рабочей среде отсутствует `.git` (commit SHA не создавался).
+
 ## [M5-S3 — RangeCatalog & Barrel Export (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`)] — 2026-11-29
 
 ### Реализовано и синхронизировано (`M5-S3`)

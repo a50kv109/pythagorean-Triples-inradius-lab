@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Project:** Pythagoras Triples Inradius Classification Laboratory  
-**Milestone:** M4 Frozen Baseline + `M5-S1`, `M5-S2` & `M5-S3` (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`)
+**Milestone:** `M1–M4` Frozen Baseline + `M5` (**`ACCEPTED & FROZEN BASELINE`** — see [`docs/architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md`](../architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md))
 
 ## Truthful Milestone Status Table
 
@@ -16,9 +16,10 @@
 | **M4-S2 — BerggrenFacet** | **Accepted (Frozen)** | `src/core/facets/berggrenFacet.ts`, `src/tests/core/berggrenFacetM4S2.test.ts` |
 | **M4-S3 — ClassProfileFacet** | **Accepted (Frozen)** | `src/core/facets/classProfileFacet.ts`, `src/tests/core/classProfileFacetM4S3.test.ts` |
 | **M4 — Structural Facets (Aggregate)** | **COMPLETED (Frozen Baseline)** | `src/core/facets/index.ts`, `M4_STRUCTURAL_FACETS_FINAL.md` |
-| **M5-S1 — ClassPassport & EuclidAdapter** | **IMPLEMENTED — PENDING INDEPENDENT AUDIT** | `src/core/passports/types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts`, `src/tests/core/classPassportM5S1.test.ts`, `package.json` |
-| **M5-S2 — ClassMatrix (`Full` & `Lazy`)** | **IMPLEMENTED — PENDING INDEPENDENT AUDIT** | `src/core/passports/classMatrix.ts`, `types.ts`, `errors.ts`, `src/tests/core/classMatrixM5S2.test.ts`, `package.json` |
-| **M5-S3 — RangeCatalog & Barrel Export** | **IMPLEMENTED — PENDING INDEPENDENT AUDIT** | `src/core/passports/rangeCatalog.ts`, `index.ts`, `src/tests/core/rangeCatalogM5S3.test.ts`, `docs/architecture/M5_S3_RANGE_CATALOG_DESIGN.md`, `package.json` |
+| **M5-S1 — ClassPassport & EuclidAdapter** | **Accepted (Frozen Baseline)** | `src/core/passports/types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts`, `src/tests/core/classPassportM5S1.test.ts`, `package.json` |
+| **M5-S2 — ClassMatrix (`Full` & `Lazy`)** | **Accepted (Frozen Baseline)** | `src/core/passports/classMatrix.ts`, `types.ts`, `errors.ts`, `src/tests/core/classMatrixM5S2.test.ts`, `package.json` |
+| **M5-S3 — RangeCatalog & Barrel Export** | **Accepted (Frozen Baseline)** | `src/core/passports/rangeCatalog.ts`, `index.ts`, `src/tests/core/rangeCatalogM5S3.test.ts`, `docs/architecture/M5_S3_RANGE_CATALOG_DESIGN.md`, `package.json` |
+| **M5 — Passports & Matrices (Aggregate)** | **ACCEPTED & FROZEN BASELINE** | `src/core/passports/index.ts`, `docs/architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md` |
 | **TransversalFacet (`M5-S4` / post-M5)** | Deferred | Optional post-Q4 extension (`commonLegPrimA`, `commonHypPrimC`) |
 | **M6 — Independent Verifier (`CHK-01..12`)** | Not Implemented | — |
 | **M7 — Geometric Projection** | Not Implemented | — |
@@ -28,8 +29,8 @@
 > - `Q1 = CLOSED` — M5 inherits `asymQ = (b - a) / (a + b)` from frozen `M4-S1` without redefining it.
 > - `Price tree` is **not** part of the project architecture.
 
-## M5-S1, M5-S2 & M5-S3 Verification Scope (Implementation Environment vs. Independent Audit)
-The following checks were executed and passed in the implementation environment after `M5-S1`, `M5-S2`, and `M5-S3` (`RangeCatalog` + `index.ts`) consistency alignment; they are recorded as implementation-environment verification and **await independent audit confirmation**:
+## M5-S1, M5-S2 & M5-S3 Verification Scope & Acceptance Checkpoint
+All checks below passed prior to the freeze checkpoint (`docs/architecture/M5_FINAL_ACCEPTANCE_AND_FREEZE.md`), and independent archive review confirmed 34/34 byte-identical frozen M1–M4/M5-S1/M5-S2 production files plus clean alignment of M5-S3:
 - `M5-S1` suite (`src/tests/core/classPassportM5S1.test.ts`): **PASS** (covers `CP-INV-01..08`, negative `CP-INV-07` test, `{x0, y0} = {v², 2u²}` in `EuclidAdapter`, strict ascending `x` enforcement on `COMPLETE` passports, partial M2 preservation on `INCOMPLETE`, `status`/`isComplete` vs. `certificationStatus`, and narrowed S1 file-isolation guard).
 - `M5-S2` suite (`src/tests/core/classMatrixM5S2.test.ts`): **PASS** (covers `CM-INV-01..08`, Golden matrices $r = 1, 2, 3, 6, 15, 30, 35, 105, 420$, `Full === Lazy` parity across materialization orders, $O(1)$ cache identity, `GEOM` reusing cached `SPORN` without recomputation, shallow-copy sorting without mutating source `allTriples`, negative guards including `isComplete === false`, `totalTriplesCount !== expectedTotalCount`, duplicate `tripleId`/`x`, `verifyPassportMatrixAlignment`, $r = 1..50$ sweep, and narrowed S2 file-isolation guard).
 - `M5-S3` suite (`src/tests/core/rangeCatalogM5S3.test.ts`): **PASS** (covers `RC-INV-01..06`, Golden intervals `1..30` -> `174 / 61`, `1..120` -> `1098 / 311` with `omegaStarDistribution` sum assertions, `105..105` -> `27 / 8`, `31..35`; `NEG-01..11` including split M2 `FactorizationOptions` validation, `NEG-05` `r = 10402..10404` factorization limit, `FAIL_FAST`, `PROBABLE_COMPLETE` `r = 100..103`, all-incomplete `2..3`, deep-freeze mutation tests, determinism, barrel export `S1+S2+S3` parity, and static isolation). *(Note: the per-`ω*` `r = 1..120` breakdown is logged diagnostically as an Experimental Verification Target, not asserted as a normative invariant.)*
