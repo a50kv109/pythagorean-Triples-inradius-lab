@@ -59,7 +59,9 @@ for (const file of passportFiles) {
   assert.ok(!/\bparseFloat\s*\(|\bparseInt\s*\(/.test(codeOnly), `Forbidden parseFloat/parseInt found in ${file}`);
   assert.ok(!/\bFloat64/.test(codeOnly), `Forbidden Float64 usage found in ${file}`);
   assert.ok(!/from\s+['"]react['"]/.test(codeOnly), `Forbidden React dependency found in ${file}`);
-  assert.ok(!/rangeCatalog/i.test(codeOnly), `Unexpected M5-S3 rangeCatalog reference in ${file}`);
+  if (file !== 'rangeCatalog.ts' && file !== 'index.ts') {
+    assert.ok(!/rangeCatalog/i.test(codeOnly), `Unexpected M5-S3 rangeCatalog reference in ${file}`);
+  }
   if (file === 'classPassport.ts' || file === 'euclidAdapter.ts') {
     assert.ok(!/classMatrix/i.test(codeOnly), `M5-S1 module ${file} must not depend on M5-S2 classMatrix`);
   }

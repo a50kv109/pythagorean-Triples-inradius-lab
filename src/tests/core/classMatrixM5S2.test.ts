@@ -51,7 +51,9 @@ for (const file of passportFiles) {
   assert.ok(!/\bparseFloat\s*\(|\bparseInt\s*\(/.test(codeOnly), `Forbidden parseFloat/parseInt found in ${file}`);
   assert.ok(!/\bFloat64/.test(codeOnly), `Forbidden Float64 usage found in ${file}`);
   assert.ok(!/from\s+['"]react['"]/.test(codeOnly), `Forbidden React dependency found in ${file}`);
-  assert.ok(!/rangeCatalog/i.test(codeOnly), `Unexpected M5-S3 rangeCatalog reference in ${file}`);
+  if (file !== 'rangeCatalog.ts' && file !== 'index.ts') {
+    assert.ok(!/rangeCatalog/i.test(codeOnly), `Unexpected M5-S3 rangeCatalog reference in ${file}`);
+  }
   assert.ok(!/\bcommonLegPrimA\b|\bcommonHypPrimC\b/.test(codeOnly), `Unexpected deferred TRANSVERSAL field in ${file}`);
 }
 console.log('✓ Section 0: Pure BigInt isolation & zero float64 verified for M5-S2.');
