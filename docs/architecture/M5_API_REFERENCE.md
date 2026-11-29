@@ -1,15 +1,16 @@
-# M5 Passports & Matrices — Public API Reference (`M5-S1` & `M5-S2`)
+# M5 Passports & Matrices — Public API Reference (`M5-S1`, `M5-S2` & `M5-S3`)
 
-**Directory:** `src/core/passports/`  
+**Directory:** `src/core/passports/` (public barrel: `src/core/passports/index.ts`)  
 **Implemented Sub-Phases:**
 - **`M5-S1` (`ClassPassport` + `EuclidAdapter`):** `types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts` — **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`**
-- **`M5-S2` (`ClassMatrix`):** `classMatrix.ts` (+ M5-S2 contracts in `types.ts`, `errors.ts`) — **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`**  
+- **`M5-S2` (`ClassMatrix`):** `classMatrix.ts` (+ M5-S2 contracts in `types.ts`, `errors.ts`) — **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`**
+- **`M5-S3` (`RangeCatalog` + Barrel Export):** `rangeCatalog.ts`, `index.ts` — **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** (`D1`: M5-S3 types and errors localized in `rangeCatalog.ts` and re-exported via `index.ts`)  
 **Design Decisions & Deferred Scope:**
 - **`Q1 = CLOSED`:** M5 inherits `asymQ = (b - a) / (a + b)` directly from frozen `M4-S1` without redefining it.
-- **Deferred:** `M5-S3 RangeCatalog` & barrel `index.ts` (**Deferred**); `TRANSVERSAL` (`commonLegPrimA`, `commonHypPrimC`) (**Deferred**).
+- **Deferred:** `TRANSVERSAL` (`commonLegPrimA`, `commonHypPrimC`) (**Deferred**).
 - **Excluded:** `Price tree` is not part of the architecture.
 
-All signatures below match the actual TypeScript exports in `src/core/passports/`.
+All signatures below match the actual TypeScript exports in `src/core/passports/` (`index.ts`).
 
 ---
 
@@ -86,9 +87,33 @@ All signatures below match the actual TypeScript exports in `src/core/passports/
 
 ---
 
-## 4. Types & Errors (`types.ts`, `errors.ts`)
+## 4. `RangeCatalog` (`src/core/passports/rangeCatalog.ts`, `M5-S3`)
+
+### Functions
+- **`buildRangeCatalog(input: BuildRangeCatalogInput): RangeCatalogResult`**  
+  Sequentially builds an immutable catalog of `ClassPassportResult` entries across inclusive `[rFrom, rTo]` (`rFrom >= 1n`, `rTo >= rFrom`, `incompletePolicy: 'PRESERVE_AND_CONTINUE' | 'FAIL_FAST'`):
+  - **Range & Policy Validation:** Throws `InvalidRangeError` (`code: 'INVALID_RANGE'`) synchronously before any M2 call for non-object inputs, non-`bigint` bounds, `rFrom < 1n`, `rFrom > rTo`, or unknown `incompletePolicy`.
+  - **`FactorizationOptions` Semantics & Frozen M3 Limitation:** Delegates validation of `factorizationOptions` directly to frozen M2 (`InvalidFactorizationInputError` / `InvalidBigIntInputError`; primality-stage options are validated when `certifyPrimality()` is reached). `factorizationOptions` govern **only the external `analyzeRadiusNumberTheory(r, factorizationOptions)` call**; when external M2 is incomplete, `RangeCatalog` skips `classifyRadius(r)` using an incomplete M3 shell so custom limits are not bypassed. Frozen M3 `classifyRadius(r)` does not accept `FactorizationOptions` and runs `1 + τ(r)` internal M2 calls with default options (`2 + τ(r)` total M2 calls per complete radius); internal M3 subclass failures (`subM2.counters === null`) propagate `SubclassMismatchError` unchanged.
+  - **Incomplete Policy (`PRESERVE_AND_CONTINUE` vs `FAIL_FAST`):** Under default `'PRESERVE_AND_CONTINUE'`, `INCOMPLETE` classes keep `isComplete = false`, `passport.profile = null`, populate `incompleteRadii`, keep `rangeTotalTriplesCount = null` and `rangeTotalPrimitiveTriplesCount = null`, and compute `completeSubsetMetrics` strictly over `COMPLETE` entries (`null` when `completeCount === 0n`). Under `'FAIL_FAST'`, throws `IncompleteRangeClassError` (`code: 'INCOMPLETE_RANGE_CLASS'`) on the first `INCOMPLETE` entry.
+  - **No Eager `ClassMatrix`:** Stores `ClassPassportResult` only (zero imports from `classMatrix.ts`). Callers needing a matrix build it on demand for a `COMPLETE` entry and validate via `verifyPassportMatrixAlignment(entry.passport, matrix)`.
+- **`verifyRangeCatalogInvariants(catalog: RangeCatalogResult): void`**  
+  Independently verifies `RC-INV-01..06` (including `verifyClassPassportInvariants` on every entry and recursive `verifyDeeplyFrozen` checks). Throws `RangeInvariantError` (`code: 'INVARIANT_VIOLATION'`) on violation.
+
+### Implemented Invariants (`RC-INV-01..06`)
+- **`RC-INV-01`:** Complete interval coverage (`rFrom..rTo`), `requestedCount === processedCount === BigInt(entries.length)`, sequential `index` and `r`.
+- **`RC-INV-02`:** `completeCount + incompleteCount === processedCount`, `provenCompleteCount + probableCompleteCount === completeCount`, `isRangeComplete === (incompleteCount === 0n)`.
+- **`RC-INV-03`:** No hidden `INCOMPLETE` results (`BigInt(incompleteRadii.length) === incompleteCount`, `entries[i]` matches `passport` & `CP-INV-01..08`).
+- **`RC-INV-04`:** Strictly ascending `r` across `entries` and `incompleteRadii` with zero duplicates.
+- **`RC-INV-05`:** Range-wide totals `null` when `!isRangeComplete`; `completeSubsetMetrics` (`null` if `completeCount === 0n`) matches direct recomputation over `COMPLETE` entries (`omegaStarDistribution`, `minCMinRatio`, `ZoneHistogram`s).
+- **`RC-INV-06`:** Deep recursive `Object.isFrozen` immutability across the entire catalog object graph.
+
+---
+
+## 5. Types & Errors (`types.ts`, `errors.ts`, `rangeCatalog.ts` via `index.ts`)
 
 - **M5-S1 Core Types:** `PassportSpecVersion` (`'0.1'`), `PassportStatus` (`'COMPLETE' | 'INCOMPLETE'`), `PassportOddPrimeFactor`, `PassportNumberTheorySummary`, `SubclassSpectrumEntry`, `ExpectedMatrixSummary`, `ClassPassportResult`, `BuildClassPassportInput`, `ClassifiedTripleInput`, `PassportDiagnosticInput`, `ResolvedEuclideanParameters`.
 - **M5-S2 Matrix Types:** `MatrixColumnGroup` (`'ARITH' | 'EUCLID' | 'GEOM' | 'SPORN' | 'BERGGREN'`), `ClassMatrixRowCore`, `MatrixArithColumns`, `MatrixEuclidColumns`, `MatrixGeomColumns`, `MatrixSpornColumns`, `MatrixBerggrenColumns`, `MatrixGroupColumnMap`, `ClassMatrixRowFull`, `ClassMatrixRowView`, `BuildClassMatrixOptions`, `FullClassMatrixResult`, `MaterializedMatrixGroupsMap`, `LazyClassMatrix`.
+- **M5-S3 RangeCatalog Types (`D1`, defined in `rangeCatalog.ts`):** `RangeIncompletePolicy`, `BuildRangeCatalogInput`, `RangeEntryCompletenessReason`, `RangeCatalogDiagnostic`, `RangeCatalogEntry`, `RangeOmegaStarGroupSummary`, `RangeCompleteSubsetMetrics`, `RangeCatalogSummary`, `RangeCatalogResult`.
 - **M5-S1 Errors:** `ClassPassportError` (`code: ClassPassportErrorCode`), `InvalidRadiusError` (`'INVALID_RADIUS'`), `PassportMismatchError` (`'PASSPORT_MISMATCH'`), `MissingProfileError` (`'MISSING_PROFILE'`), `PassportInvariantError` (`'INVARIANT_VIOLATION'`), `EuclidAdapterError` (`'EUCLID_ADAPTER_ERROR'`).
 - **M5-S2 Errors:** `ClassMatrixError` (`code: ClassMatrixErrorCode`), `IncompleteClassificationError` (`'INCOMPLETE_CLASSIFICATION_RESULT'`), `MatrixInvariantError` (`'INVARIANT_VIOLATION'`), covering `'INVALID_RADIUS'`, `'DUPLICATE_TRIPLE_ID'`, `'DUPLICATE_X'`, `'TRIPLE_MISMATCH'`, `'FACET_CACHE_MISMATCH'`, `'INVALID_COLUMN_GROUP'`, `'INVALID_ROW_INDEX'`, and `'INVARIANT_VIOLATION'`.
+- **M5-S3 Errors (`D1`, defined in `rangeCatalog.ts`):** `RangeCatalogError` (`code: RangeCatalogErrorCode`), `InvalidRangeError` (`'INVALID_RANGE'`), `IncompleteRangeClassError` (`'INCOMPLETE_RANGE_CLASS'`), `RangeInvariantError` (`'INVARIANT_VIOLATION'`).

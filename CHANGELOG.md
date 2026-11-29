@@ -2,6 +2,19 @@
 
 Все заметные изменения в проекте документируются в этом файле.
 
+## [M5-S3 — RangeCatalog & Barrel Export (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`)] — 2026-11-29
+
+### Реализовано и синхронизировано (`M5-S3`)
+- **Статус подфаз:** `M5-S1`, `M5-S2` и `M5-S3` имеют статус **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** (`M1–M4` заморожены; `Q1 = CLOSED`; `TRANSVERSAL` отложен; `Price tree` не входит в архитектуру проекта).
+- **Реализация `M5-S3` (`src/core/passports/rangeCatalog.ts`, `src/core/passports/index.ts`, решение `D1`):**
+  - Созданы `buildRangeCatalog`, `verifyRangeCatalogInvariants`, ошибки `RangeCatalogError`, `InvalidRangeError`, `IncompleteRangeClassError`, `RangeInvariantError` и локализованные в `rangeCatalog.ts` типы `BuildRangeCatalogInput`, `RangeCatalogResult`, `RangeCatalogSummary`, `RangeCatalogEntry`, `RangeCompleteSubsetMetrics`, `RangeOmegaStarGroupSummary` (без изменения `types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts`, `classMatrix.ts` или замороженных `M1–M4`).
+  - Создан публичный barrel-экспорт `src/core/passports/index.ts` без коллизий символов и циклических зависимостей.
+  - Реализованы `RC-INV-01..06` (включая рекурсивную проверку заморозки `verifyDeeplyFrozen`), режимы `'PRESERVE_AND_CONTINUE'` / `'FAIL_FAST'`, строгая `null`-семантика итогов диапазона при наличии `INCOMPLETE`-классов, отсутствие жадного создания `ClassMatrix`, и пропуск `classifyRadius(r)` через неполную оболочку M3 при неполном внешнем результате M2.
+- **Тесты и конфигурация (`src/tests/core/rangeCatalogM5S3.test.ts`, `package.json`):**
+  - Подключён набор `rangeCatalogM5S3.test.ts` в `package.json` (`11/11` наборов `npm test`), сужены файловые фильтры `/rangeCatalog/i` в `classPassportM5S1.test.ts` и `classMatrixM5S2.test.ts` строго до модулей `M5-S1`/`M5-S2`.
+  - Проверены Golden-интервалы `1..30` (`174/61`), `1..120` (`1098/311` с assert-проверкой сумм `omegaStarDistribution`), `105..105` (`27/8`), `31..35` и `NEG-01..11` (включая выровненный `NEG-05` для `r = 10402..10404`, `10403 = 101*103`, с `trialDivisionProofMaxN: 100n`). Погрупповая разбивка $\omega^* = 0..3$ для `1..120` выделена явно как диагностический `Experimental Verification Target` без возведения в нормативный инвариант.
+- **Согласованность документации и известное ограничение:** обновлены `docs/architecture/M5_S3_RANGE_CATALOG_DESIGN.md`, `M5_API_REFERENCE.md`, `MODULE_BOUNDARIES.md`, `SYSTEM_ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `README.md`, `README_RU.md`, `M5_IMPLEMENTATION_BLUEPRINT.md`. Зафиксировано ограничение замороженного M3: `classifyRadius(r)` не принимает `FactorizationOptions` и запускает `1 + τ(r)` внутренних вызовов M2 с параметрами по умолчанию (`2 + τ(r)` на полный радиус). В рабочей среде отсутствует `.git`, поэтому git-коммит/SHA не формировался.
+
 ## [M5-S2 — ClassMatrix (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`) + M5-S1 CP-INV-07 Hardening] — 2026-11-28
 
 ### Реализовано и доработано (`M5-S1` hardening + `M5-S2`)

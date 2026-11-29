@@ -307,17 +307,17 @@ export interface ClassMatrixRowCore {
 - **Покрытие (проверено в среде реализации Gemini, ожидает независимого аудита):** Golden-векторы $r = 1, 2, 3, 6, 15, 30, 35, 105, 420$, перекрёстная проверка `Full` vs `Lazy`, `GEOM` после `SPORN` без пересчёта `SpornFacet`, нормализация несортированного `allTriples` на поверхностной копии без мутации входа, негативные тесты (`isComplete === false`, `totalTriplesCount !== expectedTotalCount`, дубликат `tripleId`, дубликат `x`, мутации `CM-INV-01..08`, аудит-тесты A–E усиления `BERGGREN`, `verifyPassportMatrixAlignment`), прогон $r = 1..50$ ($339$ строк, $110$ примитивных).
 - **Риски:** объём памяти в `Full` при больших $N$; минимизируется режимом `Lazy` и кэшированием по группам.
 
-### Подфаза `M5-S3`: `RangeCatalog` & Barrel Export
-- **Назначение:** формирование сводного каталога паспортов на интервале $[r_{\min}, r_{\max}]$ с явной статистикой полноты и публикация публичного barrel-модуля `src/core/passports/index.ts`.
-- **Входы:** `rFrom: bigint`, `rTo: bigint`, опции факторизации и режим обработки `INCOMPLETE`.
-- **Выходные интерфейсы:** `RangeCatalogResult`, `buildRangeCatalog`.
-- **Создаваемые модули:** `src/core/passports/rangeCatalog.ts`, `src/core/passports/index.ts`.
-- **Зависимости:** `M5-S1`, `M5-S2` (опционально для выборки), M2, M3, M4-S3.
-- **Инварианты:** `RC-INV-01..04` (покрытие всего $[r_{\min}, r_{\max}]$, `completeCount + incompleteCount === count`, несокрытие `INCOMPLETE`).
-- **Golden Tests:** $r = 1..30$ ($174$ тройки, $61$ ППТ) и $r = 1..120$ ($1098$ троек, $311$ ППТ).
-- **Negative Tests:** `rFrom <= 0n`, `rFrom > rTo`, искусственно вызванный `INCOMPLETE` через `FactorizationOptions`.
-- **Критерии приёмки:** **совместная приёмка** всего пакета M5 (`S1 + S2 + S3`), `npm test`, `npx tsc --noEmit`, `npm run build`, скан `float64`.
-- **Риски:** долгое время прогона больших диапазонов из-за $O(d)$ в `M4-S2` — контролируется профилированием в тестах.
+### Подфаза `M5-S3`: `RangeCatalog` & Barrel Export *(Статус: `IMPLEMENTED — PENDING INDEPENDENT AUDIT`)*
+- **Назначение:** формирование сводного каталога паспортов на интервале $[r_{\text{from}}, r_{\text{to}}]$ с явной статистикой полноты и публикация публичного barrel-модуля `src/core/passports/index.ts`.
+- **Входы:** `{ rFrom, rTo, factorizationOptions?, incompletePolicy? }` (`BuildRangeCatalogInput`).
+- **Выходные интерфейсы:** `RangeCatalogResult`, `buildRangeCatalog`, `verifyRangeCatalogInvariants` (типы и ошибки локализованы в `rangeCatalog.ts` по решению `D1` и реэкспортированы через `index.ts`).
+- **Созданные модули:** `src/core/passports/rangeCatalog.ts`, `src/core/passports/index.ts`, тест `src/tests/core/rangeCatalogM5S3.test.ts` (подключён в `package.json`; проектная спецификация — `docs/architecture/M5_S3_RANGE_CATALOG_DESIGN.md`).
+- **Зависимости:** M1, M2, M3, M4, `M5-S1` (без зависимости от `M5-S2` `ClassMatrix`).
+- **Инварианты:** `RC-INV-01..06` (покрытие всего $[r_{\text{from}}, r_{\text{to}}]$, `completeCount + incompleteCount === processedCount`, несокрытие `INCOMPLETE`, `null`-итоги диапазона при неполноте, глубокая `Object.freeze`-иммутабельность).
+- **Golden Tests:** $r = 1..30$ ($174$ тройки, $61$ ППТ), $r = 1..120$ ($1098$ троек, $311$ ППТ), $r = 105..105$ ($27 / 8$), $r = 31..35$. *(Погрупповая разбивка $\omega^* = 0..3$ для $r = 1..120$ зафиксирована как диагностический Experimental Verification Target.)*
+- **Negative Tests:** `NEG-01..11` (`INVALID_RANGE`, двухэтапная валидация `FactorizationOptions` в M2, лимит делителей, `NEG-05` `r = 10402..10404`, `FAIL_FAST`, `PROBABLE_COMPLETE` `r = 100..103`, полностью неполный диапазон `2..3`, мутации `RC-INV-01..06`, детерминизм, static isolation).
+- **Критерии приёмки:** совместная проверка `npm test` (11/11 наборов), `npx tsc --noEmit`, `npm run build`, скан `float64` и независимый аудит.
+- **Риски и ограничения:** долгое время прогона больших диапазонов из-за $O(d)$ в `M4-S2` контролируется профилированием `r = 1..120`; замороженный M3 не принимает `FactorizationOptions` и выполняет `1 + τ(r)` внутренних вызовов M2 с настройками по умолчанию.
 
 ### *(Опциональная подфаза `M5-S4` — только после закрытия Q4)*: `TransversalFacet`
 - **Назначение:** реализация `commonLegPrimA` и `commonHypPrimC` после утверждения математических определений (позиция катета $a$ vs $\{a,b\}$, режим $k = 1$ vs $k > 1$) и оценки стоимости факторизации $a$ и $c$.
@@ -379,14 +379,14 @@ export interface ClassMatrixRowCore {
 1. **Шаг 0 (Sign-off):** утверждение решений по **Q1–Q4** и настоящего `M5_IMPLEMENTATION_BLUEPRINT.md` (`Q1 = CLOSED`).
 2. **Шаг 1 (`M5-S1`):** реализация `types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts` (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`).
 3. **Шаг 2 (`M5-S2`):** реализация `classMatrix.ts` (`Full` + `Lazy`), проверка паритета и совместной согласованности `verifyPassportMatrixAlignment` (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`).
-4. **Шаг 3 (`M5-S3`):** реализация `rangeCatalog.ts`, `index.ts`, прогоны `r = 1..120` и финальная приёмка M5 (**Deferred**).
+4. **Шаг 3 (`M5-S3`):** реализация `rangeCatalog.ts`, `index.ts`, прогоны `r = 1..120` и финальная приёмка M5 (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`).
 5. **Шаг 4 (`M5-S4`, опционально):** реализация `transversalFacet.ts` после отдельного утверждения Q4 (**Deferred**).
 
 | Подфаза | Текущий статус | Зависимости | Критерии готовности |
 | :--- | :--- | :--- | :--- |
 | **`M5-S1`** | **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** | M1, M2, M3, M4-S3 | `CP-INV-01..08` (включая негативный тест `CP-INV-07` на `isSortedByX = undefined`), `{x0, y0} = {v², 2u²}`, сортировка `x` ↑, сохранение частичных данных M2 при `INCOMPLETE`; проверки среды реализации пройдены, ожидается независимый аудит. |
 | **`M5-S2`** | **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** | M1, M3, M4-S1, M4-S2, `M5-S1` | `FullClassMatrix` и `LazyClassMatrix`, `CM-INV-01..08`, строгий паритет `Full === Lazy`, `verifyPassportMatrixAlignment`, Golden $r = 1..420$ + Negative + `r = 1..50`, 0 `float64`; проверки среды реализации пройдены, ожидается независимый аудит. |
-| **`M5-S3`** | **Deferred** | `M5-S1`, `M5-S2`, M2, M3, M4-S3 | `RangeCatalog`, `src/core/passports/index.ts`, прогоны `r=1..30` и `r=1..120`, несокрытие `INCOMPLETE`. |
+| **`M5-S3`** | **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** | M1, M2, M3, M4, `M5-S1` | `RangeCatalog` (`D1` в `rangeCatalog.ts`), `src/core/passports/index.ts`, `RC-INV-01..06`, Golden `1..30` / `1..120`, `NEG-01..11`, несокрытие `INCOMPLETE`, `null`-итоги диапазона; проверки пройдены, ожидается независимый аудит. |
 | **`TransversalFacet` *(опц.)*** | **Deferred** | Закрытый `Q4`, M2, `M5-S2` | Утверждены определения (`commonLegPrimA`, `commonHypPrimC`), Golden-сверка с перебором ППТ. |
 
 > `Price tree` не входит в архитектуру проекта.
@@ -396,6 +396,7 @@ export interface ClassMatrixRowCore {
 ## Статусы готовности этапа M5
 
 1. **`M1–M4` BASELINE:** `FROZEN` (без изменений).
-2. **`M5-S1` (`ClassPassport` + `EuclidAdapter`):** **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** — модули `types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts` и тест `src/tests/core/classPassportM5S1.test.ts` (включая усиление `CP-INV-07`) прошли проверки в среде реализации Gemini и ожидают независимого аудита.
-3. **`M5-S2` (`ClassMatrix`):** **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** — модуль `src/core/passports/classMatrix.ts` (`Full` и `Lazy`, `CM-INV-01..08`, `Q1 = CLOSED`) и тест `src/tests/core/classMatrixM5S2.test.ts` созданы, подключены в `package.json` (`npm test`: 10/10 наборов) и прошли проверки в среде реализации Gemini (ожидают независимого аудита).
-4. **`M5-S3` (`RangeCatalog`) и `TransversalFacet`:** **Deferred** (`TRANSVERSAL` и `M5-S3` отложены; `Price tree` не входит в архитектуру).
+2. **`M5-S1` (`ClassPassport` + `EuclidAdapter`):** **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** — модули `types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts` и тест `src/tests/core/classPassportM5S1.test.ts` (включая усиление `CP-INV-07`) прошли проверки в среде реализации и ожидают независимого аудита.
+3. **`M5-S2` (`ClassMatrix`):** **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** — модуль `src/core/passports/classMatrix.ts` (`Full` и `Lazy`, `CM-INV-01..08`, `Q1 = CLOSED`) и тест `src/tests/core/classMatrixM5S2.test.ts` созданы, подключены в `package.json` и прошли проверки в среде реализации (ожидают независимого аудита).
+4. **`M5-S3` (`RangeCatalog` и `index.ts`):** **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** — модули `src/core/passports/rangeCatalog.ts`, `src/core/passports/index.ts` и тест `src/tests/core/rangeCatalogM5S3.test.ts` созданы, подключены в `package.json` (`npm test`: 11/11 наборов) и прошли проверки (ожидают независимого аудита).
+5. **`TransversalFacet` (`M5-S4`):** **Deferred** (`TRANSVERSAL` отложен; `Price tree` не входит в архитектуру).

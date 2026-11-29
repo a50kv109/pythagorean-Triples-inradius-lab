@@ -1,7 +1,7 @@
 # Development Roadmap
 
 **Project:** Pythagoras Triples Inradius Classification Laboratory  
-**Milestone:** M4 Frozen Baseline + `M5-S1` & `M5-S2` (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`)
+**Milestone:** M4 Frozen Baseline + `M5-S1`, `M5-S2` & `M5-S3` (`IMPLEMENTED — PENDING INDEPENDENT AUDIT`)
 
 ## Milestone Plan
 
@@ -16,7 +16,7 @@
 - **M5 (Passports & Matrices):** In Progress (Architecture in `M5_IMPLEMENTATION_BLUEPRINT.md`; `Q1 = CLOSED` — inherits `asymQ` from `M4-S1`) —
   - `M5-S1 ClassPassport + EuclidAdapter`: **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** (`src/core/passports/types.ts`, `errors.ts`, `euclidAdapter.ts`, `classPassport.ts`, `src/tests/core/classPassportM5S1.test.ts`). Consumes ready M2, M3, and M4-S3 outputs without recomputing classification or profile; implements `CP-INV-01..08` (including `CP-INV-07` hardening on `isSortedByX`), `{x0, y0} = {v², 2u²}` verification, strict ascending `x` ordering check, partial M2 preservation on `INCOMPLETE`, and separation of `status`/`isComplete` vs. `certificationStatus`.
   - `M5-S2 ClassMatrix` (`Full` & `Lazy`): **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** (`src/core/passports/classMatrix.ts`, `src/tests/core/classMatrixM5S2.test.ts`). Eager `CORE`/`INDEX` backbone (deterministic shallow-copy `x` sort without mutating input, `rowIdx = 0n..N-1n`) + 5 lazy cached groups (`ARITH`, `EUCLID`, `GEOM`, `SPORN`, `BERGGREN`), `CM-INV-01..08`, `Full === Lazy` parity, `verifyPassportMatrixAlignment`, Golden $r = 1..420$, and $r = 1..50$ sweep.
-  - `M5-S3 RangeCatalog`: **Deferred** — Range-level passport aggregation across $[r_{\min}, r_{\max}]$ and barrel export.
+  - `M5-S3 RangeCatalog`: **`IMPLEMENTED — PENDING INDEPENDENT AUDIT`** (`src/core/passports/rangeCatalog.ts`, `index.ts`, `src/tests/core/rangeCatalogM5S3.test.ts`, `docs/architecture/M5_S3_RANGE_CATALOG_DESIGN.md`). Sequential passport aggregation across $[r_{\text{from}}, r_{\text{to}}]$ with `'PRESERVE_AND_CONTINUE'`/`'FAIL_FAST'`, explicit `null` range totals on incomplete ranges, `RC-INV-01..06` deep-freeze checks, Golden `1..30` / `1..120`, `NEG-01..11`, and public barrel export.
   - `TransversalFacet`: **Deferred** — Optional post-Q4 extension (`commonLegPrimA`, `commonHypPrimC`).
   - *Note:* `Price tree` is not part of the project architecture.
 - **M6 (Independent Verifier):** Planned — Independent automated verifier checking `CHK-01..12`.

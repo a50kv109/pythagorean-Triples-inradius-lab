@@ -148,7 +148,8 @@ assert.equal(omegaCompSum, metrics120.sub5rCompressionClassesCount);
 
 console.log(`✓ Golden r = 1..120 verified: 1098 total / 311 primitive (elapsed: ${elapsedMs120.toFixed(2)} ms).`);
 
-// Report experimental omegaStar vector comparison honestly without silently modifying expectations
+// Diagnostic comparison against Experimental Verification Target (r = 1..120 omegaStar breakdown).
+// Intentionally logged as [DIAGNOSTIC ONLY] and NOT asserted as a normative invariant or golden law.
 const experimentalOmegaExpectation = [
   { omegaStar: 0n, classCount: 7n, N: 28n, T: 7n, sub5r: 0n, minRNum: 5n, minRDen: 1n },
   { omegaStar: 1n, classCount: 76n, N: 533n, T: 152n, sub5r: 19n, minRNum: 425n, minRDen: 88n },
@@ -156,7 +157,7 @@ const experimentalOmegaExpectation = [
   { omegaStar: 3n, classCount: 1n, N: 27n, T: 8n, sub5r: 1n, minRNum: 169n, minRDen: 35n },
 ] as const;
 
-console.log('  Experimental omegaStar breakdown (r = 1..120) comparison:');
+console.log('  [DIAGNOSTIC ONLY — Experimental Verification Target, not asserted as normative invariant] omegaStar breakdown (r = 1..120):');
 for (const exp of experimentalOmegaExpectation) {
   const actual = metrics120.omegaStarDistribution.find((g) => g.omegaStar === exp.omegaStar);
   assert.ok(actual !== undefined, `Missing omegaStar=${exp.omegaStar.toString()} in 1..120`);
@@ -172,7 +173,7 @@ for (const exp of experimentalOmegaExpectation) {
   const matchesMin =
     actual.minCMinRatio !== null && eqRational(actual.minCMinRatio.ratio, expMin);
   console.log(
-    `    ω*=${exp.omegaStar.toString()}: actual=(classes=${actual.classCount.toString()}, N=${actual.totalTriplesCount.toString()}, T=${actual.primitiveTriplesCount.toString()}, sub5r=${actual.sub5rCompressionCount.toString()}, min=${actualMinStr}) | exp=(classes=${exp.classCount.toString()}, N=${exp.N.toString()}, T=${exp.T.toString()}, sub5r=${exp.sub5r.toString()}, min=${exp.minRNum.toString()}/${exp.minRDen.toString()}) | countsMatch=${String(matchesCounts)}, minMatch=${String(matchesMin)}`
+    `    ω*=${exp.omegaStar.toString()}: actual=(classes=${actual.classCount.toString()}, N=${actual.totalTriplesCount.toString()}, T=${actual.primitiveTriplesCount.toString()}, sub5r=${actual.sub5rCompressionCount.toString()}, min=${actualMinStr}) | target=(classes=${exp.classCount.toString()}, N=${exp.N.toString()}, T=${exp.T.toString()}, sub5r=${exp.sub5r.toString()}, min=${exp.minRNum.toString()}/${exp.minRDen.toString()}) | countsMatch=${String(matchesCounts)}, minMatch=${String(matchesMin)}`
   );
 }
 
@@ -288,7 +289,9 @@ assert.ok(
   )
 );
 
-// NEG-05: Factorization limit on r = 10402..10404 (composite 10403 = 101*103 > 97 so PROBABLE_PRIME_FIXED_BASES cannot split it)
+// NEG-05: Factorization limit on r = 10402..10404
+// 10403 = 101 * 103 has no prime factors <= 97 (PROBABLE_PRIME_FIXED_BASES) and exceeds trialDivisionProofMaxN = 100n,
+// so certifyPrimality returns MILLER_RABIN_WITNESS and maxPollardIterations = 0n triggers POLLARD_ITERATION_LIMIT_REACHED.
 const catFactIncomplete = buildRangeCatalog({
   rFrom: 10402n,
   rTo: 10404n,
@@ -299,13 +302,24 @@ const catFactIncomplete = buildRangeCatalog({
   },
 });
 verifyRangeCatalogInvariants(catFactIncomplete);
+assert.equal(catFactIncomplete.summary.processedCount, 3n);
+assert.equal(catFactIncomplete.summary.completeCount, 2n);
+assert.equal(catFactIncomplete.summary.incompleteCount, 1n);
 assert.equal(catFactIncomplete.summary.isRangeComplete, false);
 assert.deepEqual(catFactIncomplete.summary.incompleteRadii, [10403n]);
+assert.equal(catFactIncomplete.summary.rangeTotalTriplesCount, null);
+assert.equal(catFactIncomplete.summary.rangeTotalPrimitiveTriplesCount, null);
+assert.ok(catFactIncomplete.summary.completeSubsetMetrics !== null);
+assert.equal(catFactIncomplete.summary.completeSubsetMetrics.classCount, 2n);
 const entry10403 = catFactIncomplete.entries.find((e) => e.r === 10403n)!;
 assert.equal(entry10403.completenessReason, 'INCOMPLETE_FACTORIZATION');
 assert.equal(entry10403.passport.status, 'INCOMPLETE');
 assert.equal(entry10403.passport.numberTheory.twoExponent, 0n);
 assert.equal(entry10403.passport.numberTheory.N, null);
+assert.ok(
+  entry10403.passport.warnings.some((w) => w.includes('POLLARD_ITERATION_LIMIT_REACHED')) &&
+    entry10403.passport.warnings.some((w) => w.includes('INCOMPLETE_FACTORIZATION'))
+);
 
 // NEG-06: FAIL_FAST throws IncompleteRangeClassError without returning partial catalog
 assert.throws(
